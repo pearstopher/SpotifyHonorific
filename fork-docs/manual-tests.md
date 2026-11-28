@@ -73,7 +73,7 @@ Result 2026-11-12: pass. Minutes and seconds follow Spotify's position; `Context
 
 Checks that the Live Preview shows the song's real progress. Have the Spotify app open. Claude has rebuilt the dev plugin.
 
-Setup: `/spotifyhonorific config` → your test config, with this Title Template:
+Setup: in `/xlplugins`, disable the installed SpotifyHonorific and enable the dev plugin. Then `/spotifyhonorific config` → your test config, made active, with this Title Template:
 ```
 {{ Activity.ProgressMs // 60000 }}:{{ Activity.ProgressMs // 1000 % 60 | math.format "00" }} / {{ Activity.DurationMs - Activity.ProgressMs }}
 ```
@@ -86,9 +86,10 @@ Steps (allow ~15 s after play, pause or resume with rate limit protection on):
 4. **Pause**. The preview shows `(mock)` and `0:00 / 213000`, with no error.
 5. **Resume**. The preview returns to Spotify's position.
 6. Let a song **play to the end** into the next one. The remaining number never goes below 0.
-7. Switch to your usual template: the preview and title work as before.
+7. **Duration limit:** about 20 s before a song ends, untick **Enabled** (the plugin stops checking Spotify, and the title clears). Watch the preview for ~40 s: it keeps counting, then stops at the song's length with `0` remaining, and never goes past it. Tick **Enabled** again: within ~15 s the preview and title follow the song now playing.
+8. Switch to your usual template: the preview and title work as before.
 
-The case where Spotify requests keep failing near the end of a song is covered by unit tests (`RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs`).
+Step 7 stands in for Spotify requests failing near the end of a song, which is also covered by a unit test (`RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs`).
 
 Result: not yet run.
 
