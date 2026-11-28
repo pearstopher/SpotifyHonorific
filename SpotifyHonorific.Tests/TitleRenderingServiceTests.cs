@@ -175,28 +175,27 @@ public class TitleRenderingServiceProgressMsTests
         DurationMs = 213_000,
     };
 
-    private string? RenderProgressMs(UpdaterContext context)
-    {
-        var config = new ActivityConfig { TitleTemplate = "{{ Activity.ProgressMs }}" };
-
-        return _service.RenderTitle(config, MakeTrack("Artist", "Song"), context);
-    }
-
-    private static UpdaterContext StartedSecondsAgo(int seconds)
-        => new() { TrackStartedAt = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(seconds) };
+    private static ActivityConfig ProgressMsTemplate() => new() { TitleTemplate = "{{ Activity.ProgressMs }}" };
 
     [Fact]
     public void RenderTitle_ProgressMs_IsTimeSinceTrackStarted()
     {
-        var title = RenderProgressMs(StartedSecondsAgo(83));
+        var track = MakeTrack("Artist", "Song");
+        var config = new ActivityConfig { TitleTemplate = "{{ Activity.ProgressMs // 1000 }}" };
+        var context = new UpdaterContext { TrackStartedAt = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(83) };
 
-        int.Parse(title!).Should().BeInRange(83_000, 143_000);
+        var title = _service.RenderTitle(config, track, context);
+
+        title.Should().Be("83");
     }
 
     [Fact]
     public void RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs()
     {
-        var title = RenderProgressMs(StartedSecondsAgo(300));
+        var track = MakeTrack("Artist", "Song");
+        var context = new UpdaterContext { TrackStartedAt = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(300) };
+
+        var title = _service.RenderTitle(ProgressMsTemplate(), track, context);
 
         title.Should().Be("213000");
     }
@@ -204,23 +203,20 @@ public class TitleRenderingServiceProgressMsTests
     [Fact]
     public void RenderTitle_ProgressMsBeforeStartOfTrack_IsZero()
     {
-        var title = RenderProgressMs(StartedSecondsAgo(-300));
+        var track = MakeTrack("Artist", "Song");
+        var context = new UpdaterContext { TrackStartedAt = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(300) };
+
+        var title = _service.RenderTitle(ProgressMsTemplate(), track, context);
 
         title.Should().Be("0");
     }
 
     [Fact]
-    public void RenderTitle_ProgressMsWithoutStartTime_IsZero()
+    public void CreateActivity_MockTrackWithoutStartTime_HasZeroProgressMs()
     {
-        var title = RenderProgressMs(new UpdaterContext());
+        var track = new { DurationMs = 213_000 };
 
-        title.Should().Be("0");
-    }
-
-    [Fact]
-    public void CreateActivity_MockTrack_HasZeroProgressMs()
-    {
-        var activity = TitleRenderingService.CreateActivity(new { DurationMs = 213_000 }, new UpdaterContext());
+        var activity = TitleRenderingService.CreateActivity(track, new UpdaterContext());
 
         activity["ProgressMs"].Should().Be(0);
     }
