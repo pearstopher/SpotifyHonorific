@@ -86,12 +86,12 @@ Steps (allow ~15 s after play, pause or resume with rate limit protection on):
 4. **Pause**. The preview shows `(mock)` and `0:00 / 213000`, with no error.
 5. **Resume**. The preview returns to Spotify's position.
 6. Let a song **play to the end** into the next one. The remaining number never goes below 0.
-7. **Duration limit:** about 20 s before a song ends, untick **Enabled** (the plugin stops checking Spotify, and the title clears). Watch the preview for ~40 s: it keeps counting, then stops at the song's length with `0` remaining, and never goes past it. Tick **Enabled** again: within ~15 s the preview and title follow the song now playing.
+7. **Duration limit:** about 20 s before a song ends, untick **Enabled** (a checkbox at the very top-left of the config window, above the tabs; scroll up if you can't see it). The plugin stops checking Spotify, and the title clears. Watch the preview for ~40 s: it keeps counting, then stops at the song's length with `0` remaining, and never goes past it. Tick **Enabled** again: within ~15 s the preview and title follow the song now playing.
 8. Switch to your usual template: the preview and title work as before.
 
 Step 7 stands in for Spotify requests failing near the end of a song, which is also covered by a unit test (`RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs`).
 
-Result: not yet run.
+Result 2026-11-28: pass, steps 1–8. Log: dev plugin loaded at 11:42:35, no plugin errors afterwards; the title cleared at 11:49:28, consistent with step 7.
 
 ## `Activity.ProgressMs` (#25)
 
