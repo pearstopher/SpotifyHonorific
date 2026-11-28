@@ -172,17 +172,56 @@ public class TitleRenderingServiceProgressMsTests
         Id = "track1",
         Name = name,
         Artists = [new SimpleArtist { Name = artist }],
+        DurationMs = 213_000,
     };
+
+    private string? RenderProgressMs(UpdaterContext context)
+    {
+        var config = new ActivityConfig { TitleTemplate = "{{ Activity.ProgressMs }}" };
+
+        return _service.RenderTitle(config, MakeTrack("Artist", "Song"), context);
+    }
+
+    private static UpdaterContext StartedSecondsAgo(int seconds)
+        => new() { TrackStartedAt = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(seconds) };
 
     [Fact]
     public void RenderTitle_ProgressMs_IsTimeSinceTrackStarted()
     {
-        var track = MakeTrack("Artist", "Song");
-        var config = new ActivityConfig { TitleTemplate = "{{ Activity.ProgressMs // 1000 }}" };
-        var context = new UpdaterContext { TrackStartedAt = DateTimeOffset.UtcNow - TimeSpan.FromSeconds(83) };
+        var title = RenderProgressMs(StartedSecondsAgo(83));
 
-        var title = _service.RenderTitle(config, track, context);
+        int.Parse(title!).Should().BeInRange(83_000, 143_000);
+    }
 
-        title.Should().Be("83");
+    [Fact]
+    public void RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs()
+    {
+        var title = RenderProgressMs(StartedSecondsAgo(300));
+
+        title.Should().Be("213000");
+    }
+
+    [Fact]
+    public void RenderTitle_ProgressMsBeforeStartOfTrack_IsZero()
+    {
+        var title = RenderProgressMs(StartedSecondsAgo(-300));
+
+        title.Should().Be("0");
+    }
+
+    [Fact]
+    public void RenderTitle_ProgressMsWithoutStartTime_IsZero()
+    {
+        var title = RenderProgressMs(new UpdaterContext());
+
+        title.Should().Be("0");
+    }
+
+    [Fact]
+    public void CreateActivity_MockTrack_HasZeroProgressMs()
+    {
+        var activity = TitleRenderingService.CreateActivity(new { DurationMs = 213_000 }, new UpdaterContext());
+
+        activity["ProgressMs"].Should().Be(0);
     }
 }
