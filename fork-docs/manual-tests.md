@@ -69,6 +69,29 @@ Steps (for each, compare the title's `m:ss` with Spotify's position; the `T` num
 
 Result 2026-11-12: pass. Minutes and seconds follow Spotify's position; `Context.SecsElapsed` (`T`) counts as before. Template parity with the original `Activity.Elapsed` (incl. `TotalSeconds`) is covered by unit tests (`CreateActivity_Elapsed_RendersLikeTheOriginalActivity`).
 
+## Live Preview progress and the duration limit (#36)
+
+Checks that the Live Preview shows the song's real progress. Have the Spotify app open. Claude has rebuilt the dev plugin.
+
+Setup: `/spotifyhonorific config` → your test config, with this Title Template:
+```
+{{ Activity.ProgressMs // 60000 }}:{{ Activity.ProgressMs // 1000 % 60 | math.format "00" }} / {{ Activity.DurationMs - Activity.ProgressMs }}
+```
+It shows `m:ss`, then the milliseconds remaining.
+
+Steps (allow ~15 s after play, pause or resume with rate limit protection on):
+1. **Play** a song. The Live Preview has no `(mock)` label, its `m:ss` counts up and matches Spotify and your title (within ~1–2 s), and the remaining number counts down.
+2. **Seek** to around 2:00. The preview jumps to ~2:00.
+3. **Skip** to the next song. The preview starts again from ~0:00.
+4. **Pause**. The preview shows `(mock)` and `0:00 / 213000`, with no error.
+5. **Resume**. The preview returns to Spotify's position.
+6. Let a song **play to the end** into the next one. The remaining number never goes below 0.
+7. Switch to your usual template: the preview and title work as before.
+
+The case where Spotify requests keep failing near the end of a song is covered by unit tests (`RenderTitle_ProgressMsPastEndOfTrack_IsDurationMs`).
+
+Result: not yet run.
+
 ## `Activity.ProgressMs` (#25)
 
 Same checks as #16 below, with the renamed variable. Claude has rebuilt the dev plugin.
@@ -78,7 +101,7 @@ Same checks as #16 below, with the renamed variable. Claude has rebuilt the dev 
    ```
    {{ Activity.ProgressMs // 60000 }}:{{ Activity.ProgressMs // 1000 % 60 | math.format "00" }} T{{ Context.SecsElapsed | math.floor }}
    ```
-   Live Preview shows `0:00 T0`.
+   Live Preview shows `0:00 T0` with nothing playing (since #36 it shows the real progress while a song plays).
 3. Play, pause/resume, seek, skip: `m:ss` follows Spotify's position (allow ~15 s after play/resume with rate limit protection on).
 
 Result 2026-11-12: pass. Timers built from `Activity.ProgressMs` are correct in game.
